@@ -18,7 +18,7 @@ Get the latest version from **[Releases](../../releases/latest)**:
 | iPhone (sideload with AltStore or Sideloadly) | [Pigiau.ipa](../../releases/latest/download/Pigiau.ipa) |
 | Any computer or phone (open in a browser) | [Pigiau.html](../../releases/latest/download/Pigiau.html) |
 
-The app is in **English**, or in **Lithuanian** if your device language is Lithuanian. You can switch in ⚙︎ Settings.
+The app is in **Lithuanian**, **English** and **Russian**: it follows your device language, and you can switch in ⚙︎ Settings.
 
 ## How to use
 
