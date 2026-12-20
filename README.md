@@ -28,6 +28,16 @@ The app is in **Lithuanian**, **English** and **Russian**: it follows your devic
 4. Tap a product to **enter or fix its prices** for each store, rename it, change its category or add a photo.
 5. 🏬 **Stores:** turn stores on or off, or add your own.
 
+## New in 1.4 – fuel, electricity and tech prices
+
+Tap **📊** at the top:
+
+- **⛽ Fuel** – today's petrol 95, diesel and LPG prices at Circle K, Viada, Neste, Orlen, Baltic Petroleum and Emsi, the cheapest first, and the Lithuanian average.
+- **⚡ Electricity** – the Nord Pool price for Lithuania now, a chart of the next hours and the three cheapest hours (good for the washing machine or charging a car).
+- **📱 Tech** – popular phones, headphones, tablets, laptops and consoles in Varle, Pigu, Topo centras, Technorama, Bigbox and Telia. Tap 🔔 and the app tells you when one gets cheaper.
+
+Fuel and tech prices are looked up every hour by Gemini with Google Search (`scripts/update-market.mjs`), electricity comes from the free Elering API. They go to `market.json` on the `data` branch.
+
 ## New in 1.2 – automatic prices
 
 - **Prices update by themselves.** Every hour a GitHub job asks Google Gemini, with Google Search, for today's prices at Lidl, Maxima (Barbora), Rimi, IKI, Norfa and Aibė. The app picks them up when it opens and then every hour.

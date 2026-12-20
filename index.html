@@ -154,12 +154,31 @@
   .photo-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px;margin-top:10px;border-radius:11px;background:var(--bg2);border:1px dashed var(--border);font-size:13px;font-weight:600;color:var(--muted)}
   .pavatar .rmphoto{position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:#ff5b5b;color:#fff;font-size:11px;display:grid;place-items:center;border:2px solid var(--bg)}
 
+  /* market sheet: fuel, electricity, tech */
+  .mk-tabs{display:flex;gap:6px;margin:4px 0 14px}
+  .mk-tabs button{flex:1;padding:9px 6px;border-radius:12px;background:var(--bg2);border:1px solid var(--border);font-weight:700;color:var(--muted)}
+  .mk-tabs button.on{color:var(--txt);border-color:var(--accent);background:rgba(47,210,122,.12)}
+  .mk-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+  .mk-big{font-size:30px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+  .mk-sub{font-size:12.5px;color:var(--muted)}
+  .mk-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)}
+  .mk-row:first-of-type{border-top:none}
+  .mk-row .n{flex:1;min-width:0} .mk-row .p{font-weight:700;font-variant-numeric:tabular-nums}
+  .mk-row .p.best{color:var(--accent)}
+  .mk-row a{color:inherit;text-decoration:none}
+  .mk-chart{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:10px}
+  .mk-chart div{flex:1;border-radius:3px 3px 0 0;background:var(--muted);opacity:.55;min-height:2px}
+  .mk-chart div.cheap{background:var(--accent);opacity:1} .mk-chart div.now{outline:2px solid var(--txt)}
+  .mk-seg{display:flex;gap:6px;margin-bottom:10px} .mk-seg button{padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:none;color:var(--muted);font-weight:600}
+  .mk-seg button.on{color:var(--txt);border-color:var(--accent)}
+  .mk-bell{background:none;border:none;font-size:16px;opacity:.35} .mk-bell.on{opacity:1}
 </style>
 </head>
 <body data-theme="dark">
 <div class="app">
   <header>
     <div class="logo">🛒 Pigiau <span class="tag" id="savingTag"></span></div>
+    <button class="icon-btn" id="openMarket" title="⛽ ⚡ 📱">📊</button>
     <button class="icon-btn" id="openStores" data-i18n-title="stores">🏬</button>
     <button class="icon-btn" id="openSettings" data-i18n-title="settings">⚙︎</button>
   </header>
@@ -202,6 +221,15 @@
     <div class="shop-prog"><div id="shopProg"></div></div>
     <div id="shopList"></div>
     <button class="btn-line" id="shopDone" data-i18n="shopDone"></button>
+  </div>
+
+  <!-- MARKET SHEET: fuel, electricity, tech -->
+  <div class="sheet" id="marketSheet">
+    <div class="grab"></div>
+    <h3 id="mkTitle"></h3>
+    <div class="mk-tabs" id="mkTabs"><button data-m="fuel"></button><button data-m="el"></button><button data-m="tech"></button></div>
+    <div id="mkBody"></div>
+    <div class="hint" id="mkHint"></div>
   </div>
 
   <!-- SETTINGS SHEET -->
@@ -749,9 +777,104 @@ $('#autoRefresh').onclick=()=>loadAutoPrices(true);
 const _openSet=$('#openSettings').onclick; $('#openSettings').onclick=()=>{ _openSet(); renderAutoStat(); };
 setInterval(()=>loadAutoPrices(false),60*60*1000);
 setTimeout(()=>loadAutoPrices(false),1500);
+
+// ---- fuel, electricity and tech prices (market.json, updated every hour on GitHub) ----
+const MARKET_URL='https://raw.githubusercontent.com/Vakajank-cy/pigiau/data/market.json';
+const MK={
+  en:{title:'Fuel, electricity & tech', fuel:'⛽ Fuel', el:'⚡ Power', tech:'📱 Tech', '95':'Petrol 95', diesel:'Diesel', lpg:'LPG',
+    avg:'Lithuanian average', cheapestAt:'cheapest at', perL:'€/l', nowPrice:'Price now', perKwh:'€/kWh, Nord Pool, without VAT and network fees',
+    today:'Next hours', cheapHours:'Cheapest hours', minmax:(a,b)=>`from ${a} to ${b}`, from:'from', shops:n=>n+' shop'+(n===1?'':'s'),
+    none:'No prices yet – they are looked up every hour.', updated:t=>'Updated '+t, offline:'Could not load the prices. Check the internet.',
+    hint:'Fuel and tech prices are looked up every hour by Gemini with Google Search, electricity comes from Nord Pool (Elering). Always check the price at the station or shop.',
+    watch:'Tell me when it gets cheaper', cheaper:(n,p,s)=>`${n} got cheaper: ${p} at ${s}`, elCheap:(h,p)=>`⚡ Electricity is cheap now (${p}) until ${h}`},
+  lt:{title:'Degalai, elektra ir technika', fuel:'⛽ Degalai', el:'⚡ Elektra', tech:'📱 Technika', '95':'Benzinas 95', diesel:'Dyzelinas', lpg:'Dujos',
+    avg:'Lietuvos vidurkis', cheapestAt:'pigiausia', perL:'€/l', nowPrice:'Kaina dabar', perKwh:'€/kWh, Nord Pool, be PVM ir tinklų mokesčių',
+    today:'Artimiausios valandos', cheapHours:'Pigiausios valandos', minmax:(a,b)=>`nuo ${a} iki ${b}`, from:'nuo', shops:n=>n+(n===1?' parduotuvė':' parduotuvės'),
+    none:'Kainų dar nėra – jos ieškomos kas valandą.', updated:t=>'Atnaujinta '+t, offline:'Nepavyko gauti kainų. Patikrink internetą.',
+    hint:'Degalų ir technikos kainas kas valandą ieško Gemini per Google paiešką, elektros kaina – iš Nord Pool (Elering). Kainą visada pasitikrink degalinėje ar parduotuvėje.',
+    watch:'Pranešk, kai atpigs', cheaper:(n,p,s)=>`${n} atpigo: ${p} – ${s}`, elCheap:(h,p)=>`⚡ Elektra dabar pigi (${p}) iki ${h}`},
+  ru:{title:'Топливо, электричество и техника', fuel:'⛽ Топливо', el:'⚡ Свет', tech:'📱 Техника', '95':'Бензин 95', diesel:'Дизель', lpg:'Газ',
+    avg:'Среднее по Литве', cheapestAt:'дешевле всего', perL:'€/л', nowPrice:'Цена сейчас', perKwh:'€/кВт·ч, Nord Pool, без НДС и платы за сети',
+    today:'Ближайшие часы', cheapHours:'Самые дешёвые часы', minmax:(a,b)=>`от ${a} до ${b}`, from:'от', shops:n=>'магазинов: '+n,
+    none:'Цен пока нет – они ищутся каждый час.', updated:t=>'Обновлено '+t, offline:'Не удалось загрузить цены. Проверь интернет.',
+    hint:'Цены на топливо и технику каждый час ищет Gemini через Google Поиск, цена электричества – из Nord Pool (Elering). Всегда проверяй цену на заправке или в магазине.',
+    watch:'Сообщить, когда подешевеет', cheaper:(n,p,s)=>`${n} подешевел: ${p} – ${s}`, elCheap:(h,p)=>`⚡ Электричество сейчас дешёвое (${p}) до ${h}`},
+};
+const mt=k=>(MK[lang]||MK.en)[k];
+const TECH_CAT={lt:{phone:'Telefonai',audio:'Ausinės',tablet:'Planšetės',laptop:'Kompiuteriai',console:'Konsolės',watch:'Laikrodžiai'},ru:{phone:'Телефоны',audio:'Наушники',tablet:'Планшеты',laptop:'Ноутбуки',console:'Консоли',watch:'Часы'},en:{phone:'Phones',audio:'Headphones',tablet:'Tablets',laptop:'Laptops',console:'Consoles',watch:'Watches'}};
+let market=JSON.parse(localStorage.getItem(LS+'market')||'null'), mkTab=localStorage.getItem(LS+'mkTab')||'fuel', mkFuel='95';
+let mkWatch=JSON.parse(localStorage.getItem(LS+'mkWatch')||'{}');
+const loc=()=>({lt:'lt-LT',ru:'ru-RU'}[lang]||'en-GB');
+const hhmm=ms=>new Date(ms).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?esc(u):'#';
+function n3(v,d=3){ return v.toLocaleString(loc(),{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function renderMarket(){
+  $('#mkTitle').textContent=mt('title'); $('#mkHint').textContent=mt('hint');
+  $$('#mkTabs button').forEach(b=>{ b.textContent=mt(b.dataset.m); b.classList.toggle('on',b.dataset.m===mkTab); });
+  const body=$('#mkBody');
+  if(!market){ body.innerHTML=`<div class="mk-card mk-sub">${mt('none')}</div>`; return; }
+  let h='';
+  if(mkTab==='fuel'){
+    const f=market.fuel;
+    h+=`<div class="mk-seg">${['95','diesel','lpg'].map(k=>`<button data-f="${k}" class="${k===mkFuel?'on':''}">${mt(k)}</button>`).join('')}</div>`;
+    if(!f){ h+=`<div class="mk-card mk-sub">${mt('none')}</div>`; }
+    else{
+      const names=(market.catalog||{}).stations||{};
+      const rows=Object.entries(f.stations||{}).filter(([,v])=>v[mkFuel]).sort((a,b)=>a[1][mkFuel]-b[1][mkFuel]);
+      if(rows.length) h+=`<div class="mk-card"><div class="mk-sub">${mt('cheapestAt')} ${esc(names[rows[0][0]]||rows[0][0])}</div><div class="mk-big">${n3(rows[0][1][mkFuel])} ${mt('perL')}</div>${f.average&&f.average[mkFuel]?`<div class="mk-sub">${mt('avg')}: ${n3(f.average[mkFuel])} ${mt('perL')}</div>`:''}</div>`;
+      h+=`<div class="mk-card">${rows.map(([id,v],i)=>`<div class="mk-row"><a class="n" href="${safeUrl(v.url)}" target="_blank" rel="noopener">${esc(names[id]||id)}</a><span class="p ${i===0?'best':''}">${n3(v[mkFuel])}</span></div>`).join('')||`<div class="mk-sub">${mt('none')}</div>`}</div>`;
+      h+=`<div class="mk-sub">${mt('updated')(new Date(f.at).toLocaleString(loc(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</div>`;
+    }
+  } else if(mkTab==='el'){
+    const e=market.electricity;
+    if(!e){ h+=`<div class="mk-card mk-sub">${mt('none')}</div>`; }
+    else{
+      const nowH=Math.floor(Date.now()/36e5)*36e5, ahead=(e.hourly||[]).filter(x=>x.t>=nowH).slice(0,24);
+      const cur=(e.hourly||[]).filter(x=>x.t<=Date.now()).pop()||{p:e.now};
+      const cheap=[...ahead].sort((a,b)=>a.p-b.p).slice(0,3).map(x=>x.t);
+      const mx=Math.max(...ahead.map(x=>x.p),0.0001);
+      h+=`<div class="mk-card"><div class="mk-sub">${mt('nowPrice')}</div><div class="mk-big">${n3(cur.p,4)}</div><div class="mk-sub">${mt('perKwh')}</div></div>`;
+      if(ahead.length) h+=`<div class="mk-card"><div class="mk-sub">${mt('today')} · ${mt('minmax')(n3(Math.min(...ahead.map(x=>x.p)),4),n3(mx,4))}</div>
+        <div class="mk-chart">${ahead.map(x=>`<div title="${hhmm(x.t)} · ${n3(x.p,4)}" class="${cheap.includes(x.t)?'cheap':''} ${x.t===nowH?'now':''}" style="height:${Math.max(3,Math.max(0,x.p)/mx*100)}%"></div>`).join('')}</div>
+        <div class="mk-sub" style="margin-top:8px">${mt('cheapHours')}: <b>${cheap.sort((a,b)=>a-b).map(hhmm).join(', ')}</b></div></div>`;
+    }
+  } else {
+    const names=(market.catalog||{}).shops||{}, cat=(market.catalog||{}).tech||[];
+    const items=cat.map(([n,c])=>[n,c,Object.entries((market.tech||{})[n]||{}).sort((a,b)=>a[1].price-b[1].price)]).filter(x=>x[2].length);
+    if(!items.length) h+=`<div class="mk-card mk-sub">${mt('none')}</div>`;
+    let lastC='';
+    for(const [n,c,shops] of items){
+      if(c!==lastC){ h+=`<div class="mk-sub" style="margin:10px 2px 6px;font-weight:700;text-transform:uppercase;letter-spacing:1px">${esc((TECH_CAT[lang]||TECH_CAT.en)[c]||c)}</div>`; lastC=c; }
+      h+=`<div class="mk-card"><div class="mk-row"><b class="n">${esc(n)}</b><button class="mk-bell ${mkWatch[n]?'on':''}" data-w="${esc(n)}" title="${mt('watch')}">🔔</button></div>
+        ${shops.map(([id,v],i)=>`<div class="mk-row"><a class="n" href="${safeUrl(v.url)}" target="_blank" rel="noopener">${esc(names[id]||id)}</a><span class="p ${i===0?'best':''}">${eur(v.price)}</span></div>`).join('')}</div>`;
+    }
+  }
+  body.innerHTML=h;
+  $$('#mkBody [data-f]').forEach(b=>b.onclick=()=>{ mkFuel=b.dataset.f; renderMarket(); });
+  $$('#mkBody [data-w]').forEach(b=>b.onclick=()=>{ const n=b.dataset.w; const shops=Object.values((market.tech||{})[n]||{});
+    if(mkWatch[n]) delete mkWatch[n]; else { mkWatch[n]=Math.min(...shops.map(s=>s.price)); try{ window.Notification&&Notification.permission==='default'&&Notification.requestPermission(); }catch(_){} }
+    localStorage.setItem(LS+'mkWatch',JSON.stringify(mkWatch)); renderMarket(); });
+}
+async function loadMarket(){
+  let d; try{ const r=await fetch(MARKET_URL+'?t='+Math.floor(Date.now()/600000),{cache:'no-store'}); if(!r.ok) throw 0; d=await r.json(); }catch(_){ return; }
+  if(!d||d.app!=='pigiau-market') return;
+  market=d; try{ localStorage.setItem(LS+'market',JSON.stringify(d)); }catch(_){}
+  const names=(d.catalog||{}).shops||{};
+  for(const [n,old] of Object.entries(mkWatch)){
+    const shops=Object.entries((d.tech||{})[n]||{}); if(!shops.length) continue;
+    const [sid,best]=shops.sort((a,b)=>a[1].price-b[1].price)[0];
+    if(best.price<old-0.009){ notifyCheaper(mt('cheaper')(n,eur(best.price),names[sid]||sid)); mkWatch[n]=best.price; }
+  }
+  localStorage.setItem(LS+'mkWatch',JSON.stringify(mkWatch));
+  if($('#marketSheet').classList.contains('show')) renderMarket();
+}
+$('#openMarket').onclick=()=>{ renderMarket(); openSheet($('#marketSheet')); loadMarket(); };
+$('#mkTabs').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; mkTab=b.dataset.m; localStorage.setItem(LS+'mkTab',mkTab); renderMarket(); };
+setTimeout(loadMarket,2500); setInterval(loadMarket,60*60*1000);
 </script>
 <!-- update-check -->
-<script>window.UPDATE_CHECK = { repo: 'Vakajank-cy/pigiau', version: '1.2.1', name: 'Pigiau', file: 'Pigiau.html' };</script>
+<script>window.UPDATE_CHECK = { repo: 'Vakajank-cy/pigiau', version: '1.4.0', name: 'Pigiau', file: 'Pigiau.html' };</script>
 <script>
 /* Update check for Vakajank-cy's web apps (one file, no libraries).
    Usage, before the end of the body: set window.UPDATE_CHECK = { repo, version, name, file }
