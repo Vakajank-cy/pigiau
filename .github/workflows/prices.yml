@@ -36,11 +36,11 @@ jobs:
         run: node scripts/update-market.mjs || echo "market prices failed, keeping the old ones"
       - name: Publish
         run: |
-          [ -f data/prices.json ] || exit 0
+          [ -f data/prices.json ] || [ -f data/market.json ] || exit 0
           cd data
           git init -q -b data
           git config user.name "Pigiau prices"
           git config user.email "actions@users.noreply.github.com"
-          git add prices.json $( [ -f market.json ] && echo market.json )
+          git add $(ls prices.json market.json 2>/dev/null)
           git commit -qm "Prices $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
