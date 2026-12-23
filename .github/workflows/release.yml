@@ -1,4 +1,4 @@
-# Builds every download of Pigiau and puts it on the GitHub release:
+# Builds every download of Cheaper and puts it on the GitHub release:
 # Android .apk, iPhone .ipa, Windows .exe (installer + portable), Mac .dmg and a single .html file.
 # Run it from Actions → "Build release files" → Run workflow.
 name: Build release files
@@ -16,9 +16,9 @@ permissions:
 
 env:
   TAG: ${{ inputs.tag }}
-  APP_NAME: "Pigiau"
+  APP_NAME: "Cheaper"
   APP_ID: com.vakajank.pigiau
-  APP_FILE: "Pigiau"
+  APP_FILE: "Cheaper"
 
 jobs:
   release:
@@ -29,25 +29,25 @@ jobs:
         run: |
           V="${TAG#v}"
           cat > notes.md <<NOTES
-          **Pigiau** finds the cheapest grocery store in Lithuania for your shopping list. The app is in English, or in Lithuanian if your device language is Lithuanian.
+          **Cheaper** finds the cheapest grocery store in Lithuania for your shopping list. The app is in English, or in Lithuanian if your device language is Lithuanian.
 
           | Device | File |
           |---|---|
-          | Windows 10 / 11 (installer) | \`Pigiau-Setup-$V.exe\` |
-          | Windows (portable, no install) | \`Pigiau-$V-portable.exe\` |
-          | Mac with Apple chip (M1–M4) | \`Pigiau-$V-mac-arm64.dmg\` |
-          | Mac with Intel chip | \`Pigiau-$V-mac-x64.dmg\` |
-          | Android | \`Pigiau.apk\` (allow "Install unknown apps") |
-          | iPhone | \`Pigiau.ipa\` (sideload with AltStore or Sideloadly) |
-          | Any browser | \`Pigiau.html\` |
+          | Windows 10 / 11 (installer) | \`Cheaper-Setup-$V.exe\` |
+          | Windows (portable, no install) | \`Cheaper-$V-portable.exe\` |
+          | Mac with Apple chip (M1–M4) | \`Cheaper-$V-mac-arm64.dmg\` |
+          | Mac with Intel chip | \`Cheaper-$V-mac-x64.dmg\` |
+          | Android | \`Cheaper.apk\` (allow "Install unknown apps") |
+          | iPhone | \`Cheaper.ipa\` (sideload with AltStore or Sideloadly) |
+          | Any browser | \`Cheaper.html\` |
 
           Windows SmartScreen: **More info → Run anyway**. Mac, first launch: right-click the app → **Open**.
           NOTES
           gh release view "$TAG" >/dev/null 2>&1 \
-            && gh release edit "$TAG" --title "Pigiau $V" --notes-file notes.md \
-            || gh release create "$TAG" --title "Pigiau $V" --notes-file notes.md
-          cp index.html Pigiau.html
-          gh release upload "$TAG" Pigiau.html --clobber
+            && gh release edit "$TAG" --title "Cheaper $V" --notes-file notes.md \
+            || gh release create "$TAG" --title "Cheaper $V" --notes-file notes.md
+          cp index.html Cheaper.html
+          gh release upload "$TAG" Cheaper.html --clobber
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -76,8 +76,10 @@ jobs:
           cat > main.js <<'JS'
           const { app, BrowserWindow, shell } = require('electron');
           const path = require('path');
+          // the app was called Pigiau before: keep using the folder with its data
+          app.setPath('userData', path.join(app.getPath('appData'), 'Pigiau'));
           app.whenReady().then(() => {
-            const w = new BrowserWindow({ width: 1100, height: 820, backgroundColor: '#0c1012', autoHideMenuBar: true, title: 'Pigiau', icon: path.join(__dirname, 'icon.png') });
+            const w = new BrowserWindow({ width: 1100, height: 820, backgroundColor: '#0c1012', autoHideMenuBar: true, title: 'Cheaper', icon: path.join(__dirname, 'icon.png') });
             w.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
             w.loadFile(path.join(__dirname, 'web', 'index.html'));
           });
@@ -86,16 +88,16 @@ jobs:
           node -e '
             const v=process.argv[1];
             require("fs").writeFileSync("package.json", JSON.stringify({
-              name: "pigiau", productName: "Pigiau", version: v, main: "main.js",
-              author: "Vakaris Jonas Jankauskas", description: "Pigiau — grocery price comparison",
+              name: "pigiau", productName: "Cheaper", version: v, main: "main.js",
+              author: "Vakaris Jonas Jankauskas", description: "Cheaper — grocery price comparison",
               build: {
-                appId: "com.vakajank.pigiau", productName: "Pigiau",
+                appId: "com.vakajank.pigiau", productName: "Cheaper",
                 icon: "icon.png",
                 files: ["main.js", "web/**/*", "icon.png", "package.json"],
                 win: { target: [{ target: "dir", arch: ["x64"] }, { target: "portable", arch: ["x64"] }] },
-                portable: { artifactName: "Pigiau-${version}-portable.exe" },
+                portable: { artifactName: "Cheaper-${version}-portable.exe" },
                 mac: { target: [{ target: "dmg", arch: ["x64", "arm64"] }], identity: "-", category: "public.app-category.lifestyle" },
-                dmg: { artifactName: "Pigiau-${version}-mac-${arch}.dmg" }
+                dmg: { artifactName: "Cheaper-${version}-mac-${arch}.dmg" }
               }
             }, null, 2));' "$V"
           npm install --save-dev --no-audit --no-fund electron@33 electron-builder@25
@@ -106,10 +108,10 @@ jobs:
         if: runner.os == 'Windows'
         uses: Vakajank-cy/nova-setup@main
         with:
-          name: Pigiau
+          name: Cheaper
           version: ${{ env.V }}
           dir: _desk/dist/win-unpacked
-          exe: Pigiau.exe
+          exe: Cheaper.exe
           out: _desk/dist/${{ env.APP_FILE }}-Setup-${{ env.V }}.exe
           icon: assets/icon.png
           id: ${{ env.APP_ID }}
@@ -118,6 +120,7 @@ jobs:
           description: "Grocery price comparison for Lithuanian stores: Lidl, Maxima, Rimi, Iki and Norfa."
           description-lt: "Maisto kainų palyginimas Lietuvos parduotuvėse: Lidl, Maxima, Rimi, Iki ir Norfa."
           url: https://github.com/${{ github.repository }}
+          old-names: Pigiau
           data: "%APPDATA%\\Pigiau"
       - name: Sign the Windows files (when SignPath is set up)
         if: runner.os == 'Windows' && vars.SIGNPATH_ORGANIZATION_ID != ''
@@ -157,8 +160,11 @@ jobs:
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "$APP_NAME" "$APP_ID" --web-dir www
           npx cap add android
-          mkdir -p assets && cp "$GITHUB_WORKSPACE/assets/icon.png" assets/logo.png
           npm i -D @capacitor/assets@3
+          # the picture fills the whole icon, and Android can cut it into any shape
+          I="$GITHUB_WORKSPACE/assets/icon"; mkdir -p assets
+          cp "$I-square.png" assets/icon-only.png; cp "$I-mark.png" assets/icon-foreground.png; cp "$I-bg.png" assets/icon-background.png
+          node -e "const s=require('sharp');(async()=>{const l=await s(process.argv[1]).resize(640).toBuffer();for(const n of ['splash','splash-dark'])await s({create:{width:2732,height:2732,channels:3,background:'#0c1012'}}).composite([{input:l,gravity:'centre'}]).png().toFile('assets/'+n+'.png')})()" "$I.png"
           npx capacitor-assets generate --android --iconBackgroundColor '#0c1012' --iconBackgroundColorDark '#0c1012' --splashBackgroundColor '#0c1012' --splashBackgroundColorDark '#0c1012'
           sed -i "s/versionName \"1.0\"/versionName \"${TAG#v}\"/" android/app/build.gradle
           npx cap sync android
@@ -185,8 +191,11 @@ jobs:
           npx cap init "$APP_NAME" "$APP_ID" --web-dir www
           node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json'));c.ios=Object.assign({},c.ios,{contentInset:'always'});fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2))"
           npx cap add ios
-          mkdir -p assets && cp "$GITHUB_WORKSPACE/assets/icon.png" assets/logo.png
           npm i -D @capacitor/assets@3
+          # the picture fills the whole icon, and Android can cut it into any shape
+          I="$GITHUB_WORKSPACE/assets/icon"; mkdir -p assets
+          cp "$I-square.png" assets/icon-only.png; cp "$I-mark.png" assets/icon-foreground.png; cp "$I-bg.png" assets/icon-background.png
+          node -e "const s=require('sharp');(async()=>{const l=await s(process.argv[1]).resize(640).toBuffer();for(const n of ['splash','splash-dark'])await s({create:{width:2732,height:2732,channels:3,background:'#0c1012'}}).composite([{input:l,gravity:'centre'}]).png().toFile('assets/'+n+'.png')})()" "$I.png"
           npx capacitor-assets generate --ios --iconBackgroundColor '#0c1012' --iconBackgroundColorDark '#0c1012' --splashBackgroundColor '#0c1012' --splashBackgroundColorDark '#0c1012'
           sed -i '' "s/MARKETING_VERSION = 1.0;/MARKETING_VERSION = ${TAG#v};/g" ios/App/App.xcodeproj/project.pbxproj
           npx cap sync ios

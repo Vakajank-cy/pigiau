@@ -1,4 +1,4 @@
-// Pigiau – fuel, electricity and tech prices.
+// Cheaper – fuel, electricity and tech prices.
 // Runs every hour on GitHub next to update-prices.mjs and writes data/market.json, which the app reads.
 //  - electricity: Nord Pool day-ahead price for Lithuania from the free Elering API (no key needed)
 //  - fuel: Gemini with Google Search finds today's pump prices of the big Lithuanian station chains

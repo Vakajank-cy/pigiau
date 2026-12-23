@@ -1,4 +1,4 @@
-// Pigiau – automatic prices.
+// Cheaper – automatic prices.
 // Runs every hour on GitHub (see .github/workflows/prices.yml). For each store it asks Gemini, with Google Search,
 // for today's prices of the products in the app, keeps only prices that come with a source page, checks them
 // and writes data/prices.json. The app reads that file.
